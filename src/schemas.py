@@ -4,9 +4,16 @@ from typing import List, Optional
 from pydantic import BaseModel, EmailStr, Field
 
 
+class TopMatch(BaseModel):
+    disease: str
+    confidence: float
+
+
 class Prediction(BaseModel):
     disease: str
     confidence: float
+    crop: Optional[str] = None
+    top_matches: Optional[List[TopMatch]] = None
 
 
 class Explanation(BaseModel):
@@ -46,6 +53,8 @@ class PredictionOut(BaseModel):
     disease: str
     confidence: float
     status: str
+    crop: Optional[str] = None
+    top_matches: Optional[List[TopMatch]] = None
     explanation: Optional[Explanation] = None
     note: Optional[str] = None
     image_b64: Optional[str] = None       # Base64-encoded leaf image

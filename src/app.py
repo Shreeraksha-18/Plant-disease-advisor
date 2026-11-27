@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import List, Optional
 
 from bson import ObjectId
-from fastapi import Depends, FastAPI, File, HTTPException, Query, Response, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 from fastapi.security import OAuth2PasswordRequestForm
@@ -19,7 +19,7 @@ from src.auth import create_access_token, get_current_user, hash_password, verif
 from src.database import get_db, get_client
 from src.explain import chat_about_disease, explain_disease
 from src.models import ensure_indexes, utcnow
-from src.predict import CLASS_NAMES, predict
+from src.predict import CLASS_NAMES, CROP_OPTIONS, predict
 from src.schemas import (
     ChatMessageOut,
     ChatRequest,
@@ -32,6 +32,7 @@ from src.schemas import (
     SupportResponse,
     SupportStore,
     Token,
+    TopMatch,
     UserCreate,
     UserOut,
 )
@@ -79,11 +80,14 @@ def _oid(doc: dict) -> str:
 
 def _record_to_out(r: dict) -> PredictionOut:
     explanation = Explanation(**r["explanation"]) if r.get("explanation") else None
+    top_matches = [TopMatch(**tm) for tm in r["top_matches"]] if r.get("top_matches") else None
     return PredictionOut(
         id=_oid(r),
         disease=r["disease"],
         confidence=r["confidence"],
         status=r["status"],
+        crop=r.get("crop"),
+        top_matches=top_matches,
         explanation=explanation,
         note=r.get("note"),
         image_b64=r.get("image_b64"),
@@ -115,6 +119,11 @@ def health():
 @app.get("/classes", tags=["system"])
 def classes():
     return {"classes": CLASS_NAMES}
+
+
+@app.get("/crops", tags=["system"])
+def crops():
+    return {"crops": CROP_OPTIONS}
 
 
 # ---------- auth ----------
@@ -156,6 +165,7 @@ def me(current_user: dict = Depends(get_current_user)):
 @app.post("/predict", response_model=PredictResponse, tags=["predictions"])
 async def predict_disease(
     file: UploadFile = File(...),
+    crop: Optional[str] = Form(None),
     db=Depends(get_db),
     current_user: dict = Depends(get_current_user),
 ):
@@ -171,7 +181,7 @@ async def predict_disease(
     # Store image as Base64 so it survives Render restarts
     image_b64 = base64.b64encode(contents).decode("utf-8")
 
-    disease, confidence = predict(image)
+    disease, confidence, top_matches = predict(image, crop=crop)
     request_id = str(uuid.uuid4())
     user_id = str(current_user["_id"])
 
@@ -181,12 +191,19 @@ async def predict_disease(
             "disease": disease,
             "confidence": confidence,
             "status": "uncertain",
+            "crop": crop,
+            "top_matches": top_matches,
             "image_b64": image_b64,
             "created_at": utcnow(),
         })
         return PredictResponse(
             status="uncertain",
-            prediction=Prediction(disease=disease, confidence=confidence),
+            prediction=Prediction(
+                disease=disease,
+                confidence=confidence,
+                crop=crop,
+                top_matches=[TopMatch(**tm) for tm in top_matches],
+            ),
             message="The model is not confident about this image. Please upload a clear, close-up photo of a single leaf.",
             request_id=request_id,
             record_id=str(result.inserted_id),
@@ -203,6 +220,8 @@ async def predict_disease(
         "disease": disease,
         "confidence": confidence,
         "status": "ok",
+        "crop": crop,
+        "top_matches": top_matches,
         "explanation": explanation,
         "image_b64": image_b64,
         "created_at": utcnow(),
@@ -210,7 +229,12 @@ async def predict_disease(
 
     return PredictResponse(
         status="ok",
-        prediction=Prediction(disease=disease, confidence=confidence),
+        prediction=Prediction(
+            disease=disease,
+            confidence=confidence,
+            crop=crop,
+            top_matches=[TopMatch(**tm) for tm in top_matches],
+        ),
         explanation=Explanation(**explanation),
         request_id=request_id,
         record_id=str(result.inserted_id),

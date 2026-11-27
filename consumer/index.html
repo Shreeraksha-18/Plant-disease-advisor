@@ -430,6 +430,26 @@
               <span>or drag and drop it here (JPEG or PNG)</span>
             </div>
           </label>
+          <div style="margin:12px 0;text-align:left">
+            <label style="display:block;font-size:.78rem;font-weight:600;margin-bottom:4px;color:var(--ink)">🌱 Plant / Crop (Optional):</label>
+            <select id="cropSelect" style="width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:.85rem;background:#fff">
+              <option value="">✨ Auto-detect (All 14 plants)</option>
+              <option value="apple">🍎 Apple</option>
+              <option value="blueberry">🫐 Blueberry</option>
+              <option value="cherry">🍒 Cherry</option>
+              <option value="corn">🌽 Corn (Maize)</option>
+              <option value="grape">🍇 Grape</option>
+              <option value="orange">🍊 Orange (Citrus)</option>
+              <option value="peach">🍑 Peach</option>
+              <option value="pepper">🫑 Pepper (Bell)</option>
+              <option value="potato">🥔 Potato</option>
+              <option value="raspberry">🍇 Raspberry</option>
+              <option value="soybean">🌱 Soybean</option>
+              <option value="squash">🎃 Squash</option>
+              <option value="strawberry">🍓 Strawberry</option>
+              <option value="tomato">🍅 Tomato</option>
+            </select>
+          </div>
           <button class="btn" id="goBtn" disabled>🔍 Diagnose</button>
           <div id="newMsg"></div>
         </div>`;
@@ -462,6 +482,8 @@
       try {
         const form = new FormData();
         form.append("file", file);
+        const crop = $("cropSelect") ? $("cropSelect").value : "";
+        if (crop) form.append("crop", crop);
         const data = await api("/predict", { method: "POST", body: form });
         thumbs[data.record_id] = URL.createObjectURL(file);
         await loadHistory();

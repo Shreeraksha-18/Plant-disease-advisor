@@ -7,13 +7,13 @@ PASSWORD = "test12345"
 
 
 def make_user(client):
-    """Register a fresh user, log in, and return (username, auth headers)."""
-    username = "u_" + uuid.uuid4().hex[:8]
-    r = client.post("/auth/register", json={"username": username, "password": PASSWORD})
+    """Register a fresh user, log in, and return (email, auth headers)."""
+    email = f"u_{uuid.uuid4().hex[:8]}@example.com"
+    r = client.post("/auth/register", json={"email": email, "password": PASSWORD})
     assert r.status_code == 201
-    r = client.post("/auth/login", data={"username": username, "password": PASSWORD})
+    r = client.post("/auth/login", data={"username": email, "password": PASSWORD})
     assert r.status_code == 200
-    return username, {"Authorization": "Bearer " + r.json()["access_token"]}
+    return email, {"Authorization": "Bearer " + r.json()["access_token"]}
 
 
 def leaf_png():
@@ -42,36 +42,45 @@ def test_classes_lists_38(client):
     assert len(r.json()["classes"]) == 38
 
 
+def test_crops_endpoint(client):
+    r = client.get("/crops")
+    assert r.status_code == 200
+    crops = r.json()["crops"]
+    assert len(crops) >= 14
+    assert any(c["id"] == "apple" for c in crops)
+    assert any(c["id"] == "peach" for c in crops)
+
+
 # ---------- authentication ----------
 
 def test_register_and_duplicate(client):
-    username = "u_" + uuid.uuid4().hex[:8]
-    r = client.post("/auth/register", json={"username": username, "password": PASSWORD})
+    email = f"u_{uuid.uuid4().hex[:8]}@example.com"
+    r = client.post("/auth/register", json={"email": email, "password": PASSWORD})
     assert r.status_code == 201
-    assert r.json()["username"] == username
+    assert r.json()["email"] == email
     assert "password" not in r.text          # the password or its hash is never returned
-    r = client.post("/auth/register", json={"username": username, "password": PASSWORD})
+    r = client.post("/auth/register", json={"email": email, "password": PASSWORD})
     assert r.status_code == 409
 
 
 def test_register_validation(client):
-    r = client.post("/auth/register", json={"username": "abc", "password": "short"})
+    r = client.post("/auth/register", json={"email": "abc", "password": "short"})
     assert r.status_code == 422
 
 
 def test_login_wrong_password(client):
-    username, _ = make_user(client)
-    r = client.post("/auth/login", data={"username": username, "password": "wrong-password"})
+    email, _ = make_user(client)
+    r = client.post("/auth/login", data={"username": email, "password": "wrong-password"})
     assert r.status_code == 401
 
 
 def test_me_requires_valid_token(client):
     assert client.get("/auth/me").status_code == 401
     assert client.get("/auth/me", headers={"Authorization": "Bearer garbage"}).status_code == 401
-    username, headers = make_user(client)
+    email, headers = make_user(client)
     r = client.get("/auth/me", headers=headers)
     assert r.status_code == 200
-    assert r.json()["username"] == username
+    assert r.json()["email"] == email
 
 
 # ---------- predict ----------
@@ -97,8 +106,23 @@ def test_predict_returns_result_and_saves_record(client):
     assert body["status"] in ("ok", "uncertain")
     assert body["record_id"] is not None
     assert 0.0 <= body["prediction"]["confidence"] <= 1.0
+    assert "top_matches" in body["prediction"]
     if body["status"] == "ok":
         assert body["explanation"]["summary"]
+
+
+def test_predict_with_crop_filter(client):
+    _, headers = make_user(client)
+    r = client.post(
+        "/predict",
+        headers=headers,
+        data={"crop": "apple"},
+        files={"file": ("leaf.png", leaf_png(), "image/png")},
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["prediction"]["disease"].startswith("Apple___")
+    assert body["prediction"]["crop"] == "apple"
 
 
 # ---------- CRUD on saved predictions ----------
