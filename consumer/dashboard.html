@@ -444,28 +444,13 @@ function showResultView(pred) {
   bar.style.width = '0';
   setTimeout(() => { bar.style.width = confPct + '%'; }, 50);
 
-  /* Crop badge & Top matches */
+  /* Crop badge */
   const topMatchesBox = document.getElementById('resTopMatches');
-  let matchesHtml = '';
   if (pred.crop) {
-    matchesHtml += `<div class="crop-badge">🌱 Filtered to: ${escapeHtml(pred.crop.charAt(0).toUpperCase() + pred.crop.slice(1))}</div>`;
+    topMatchesBox.innerHTML = `<div class="crop-badge">🌱 Filtered to: ${escapeHtml(pred.crop.charAt(0).toUpperCase() + pred.crop.slice(1))}</div>`;
+  } else {
+    topMatchesBox.innerHTML = '';
   }
-  if (pred.top_matches && pred.top_matches.length > 1) {
-    matchesHtml += `
-      <div class="top-matches-box">
-        <div class="top-matches-title">Top Detected Candidates</div>
-        ${pred.top_matches.map((tm, idx) => {
-          const tmName = tm.disease.replace(/___/g, ' — ').replace(/_/g, ' ');
-          const tmPct = (tm.confidence * 100).toFixed(1);
-          return `<div class="top-match-item">
-            <span class="top-match-name">${idx + 1}. ${escapeHtml(tmName)}</span>
-            <span class="top-match-pct">${tmPct}%</span>
-          </div>`;
-        }).join('')}
-      </div>
-    `;
-  }
-  topMatchesBox.innerHTML = matchesHtml;
 
   /* Leaf image */
   const imgBox = document.getElementById('resImage');

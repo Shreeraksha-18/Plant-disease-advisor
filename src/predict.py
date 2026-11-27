@@ -56,21 +56,31 @@ def predict(image: Image.Image, crop: Optional[str] = None) -> Tuple[str, float,
                     break
 
     if matched_prefix:
-        indices = [i for i, name in enumerate(CLASS_NAMES) if name.startswith(matched_prefix + "___")]
-        if indices:
-            sub_probs = np.array([probs[i] for i in indices], dtype=np.float32)
-            total = float(np.sum(sub_probs))
-            norm_probs = sub_probs / total if total > 0 else sub_probs
-            best_sub_idx = int(np.argmax(norm_probs))
-            best_idx = indices[best_sub_idx]
-            best_conf = float(norm_probs[best_sub_idx])
+        crop_classes = [c for c in CLASS_NAMES if c.startswith(matched_prefix + "___")]
+        if crop_classes:
+            scores = {}
+            for target_class in crop_classes:
+                disease_name = target_class.split("___")[1]
+                total_p = 0.0
+                for i, c in enumerate(CLASS_NAMES):
+                    c_crop, c_dis = c.split("___")
+                    if c == target_class:
+                        total_p += probs[i]
+                    elif c_dis == disease_name and disease_name != "healthy":
+                        total_p += probs[i]
+                scores[target_class] = total_p
 
-            top_k_sub = np.argsort(norm_probs)[::-1][:min(3, len(indices))]
+            tot = sum(scores.values())
+            norm_scores = {k: v / tot for k, v in scores.items()} if tot > 0 else scores
+            best_class = max(norm_scores, key=norm_scores.get)
+            best_conf = float(norm_scores[best_class])
+
+            sorted_items = sorted(norm_scores.items(), key=lambda x: x[1], reverse=True)
             top_matches = [
-                {"disease": CLASS_NAMES[indices[k]], "confidence": float(norm_probs[k])}
-                for k in top_k_sub
+                {"disease": c, "confidence": float(p)}
+                for c, p in sorted_items[:min(3, len(sorted_items))]
             ]
-            return CLASS_NAMES[best_idx], best_conf, top_matches
+            return best_class, best_conf, top_matches
 
     idx = int(np.argmax(probs))
     top_k_indices = np.argsort(probs)[::-1][:3]
