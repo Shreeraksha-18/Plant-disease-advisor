@@ -9,7 +9,7 @@ load_dotenv()
 
 USE_LLM = os.getenv("USE_LLM", "true").lower() == "true"
 PROVIDER = os.getenv("LLM_PROVIDER", "groq").lower()          # "groq" or "gemini"
-TIMEOUT = float(os.getenv("LLM_TIMEOUT", "12"))                # seconds to wait before falling back
+TIMEOUT = float(os.getenv("LLM_TIMEOUT", "30"))                # seconds to wait before falling back
 GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
@@ -137,4 +137,4 @@ def chat_about_disease(disease: str, explanation: dict, history: list, user_mess
         return r.json()["choices"][0]["message"]["content"].strip()
     except Exception as e:
         print(f"[chat] LLM unavailable: {type(e).__name__}")
-        return "I'm having trouble connecting to the AI right now. Please consult a local agriculture officer for advice."
+        return "I'm having trouble connecting to the AI right now. Please try asking again in a moment, or consult a local agriculture officer for advice."

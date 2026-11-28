@@ -606,7 +606,7 @@ async function sendChatMessage() {
     }
     const data = await res.json();
     typing.remove();
-    appendChat('assistant', data.reply || data.answer || 'No response');
+    appendChat('assistant', data.reply || data.answer || '⚠ Sorry, I could not get a response. Please try again.');
   } catch (err) {
     typing.remove();
     appendChat('assistant', '⚠ ' + (err.message || 'Failed to get response'));
