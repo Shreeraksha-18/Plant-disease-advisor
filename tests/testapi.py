@@ -42,15 +42,6 @@ def test_classes_lists_38(client):
     assert len(r.json()["classes"]) == 38
 
 
-def test_crops_endpoint(client):
-    r = client.get("/crops")
-    assert r.status_code == 200
-    crops = r.json()["crops"]
-    assert len(crops) >= 14
-    assert any(c["id"] == "apple" for c in crops)
-    assert any(c["id"] == "peach" for c in crops)
-
-
 # ---------- authentication ----------
 
 def test_register_and_duplicate(client):
@@ -106,23 +97,8 @@ def test_predict_returns_result_and_saves_record(client):
     assert body["status"] in ("ok", "uncertain")
     assert body["record_id"] is not None
     assert 0.0 <= body["prediction"]["confidence"] <= 1.0
-    assert "top_matches" in body["prediction"]
     if body["status"] == "ok":
         assert body["explanation"]["summary"]
-
-
-def test_predict_with_crop_filter(client):
-    _, headers = make_user(client)
-    r = client.post(
-        "/predict",
-        headers=headers,
-        data={"crop": "apple"},
-        files={"file": ("leaf.png", leaf_png(), "image/png")},
-    )
-    assert r.status_code == 200
-    body = r.json()
-    assert body["prediction"]["disease"].startswith("Apple___")
-    assert body["prediction"]["crop"] == "apple"
 
 
 # ---------- CRUD on saved predictions ----------

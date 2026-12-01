@@ -72,22 +72,6 @@ button{font:inherit;cursor:pointer}
 .drop img{max-height:140px;border-radius:8px}
 .drop input{display:none}
 
-/* Crop Select */
-.crop-select-wrapper{margin-top:16px;text-align:left}
-.crop-label{display:block;font-size:.82rem;font-weight:600;color:var(--green-900);margin-bottom:6px}
-.crop-label .opt-tag{font-size:.72rem;font-weight:400;color:var(--muted)}
-.crop-select{width:100%;padding:10px 14px;border:1.5px solid var(--line);border-radius:10px;background:#fffdf8;color:var(--ink);font-size:.88rem;font-family:inherit;transition:border-color .2s,box-shadow .2s;cursor:pointer}
-.crop-select:focus{outline:none;border-color:var(--green-700);box-shadow:0 0 0 3px rgba(47,122,70,.15)}
-
-/* Top Matches */
-.top-matches-box{margin-top:14px;padding:12px 14px;background:#faf6ee;border:1px solid var(--line);border-radius:12px;text-align:left}
-.top-matches-title{font-size:.75rem;font-weight:700;color:var(--green-700);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px}
-.top-match-item{display:flex;justify-content:space-between;align-items:center;font-size:.82rem;padding:5px 0;border-bottom:1px solid rgba(0,0,0,.05)}
-.top-match-item:last-child{border-bottom:none}
-.top-match-name{color:var(--ink);font-weight:500}
-.top-match-pct{color:var(--green-700);font-weight:700}
-.crop-badge{display:inline-block;padding:3px 10px;background:var(--green-100);color:var(--green-900);font-size:.75rem;font-weight:600;border-radius:6px;margin-top:8px}
-
 .diagnose{width:100%;margin-top:16px;padding:12px;border:0;border-radius:10px;background:#f6efe1;color:var(--muted);font-size:.88rem;transition:background .2s}
 .diagnose:disabled{cursor:not-allowed}
 .diagnose:not(:disabled){background:var(--green-700);color:#fff;font-weight:600}
@@ -212,27 +196,6 @@ button{font:inherit;cursor:pointer}
           </span>
         </label>
 
-        <div class="crop-select-wrapper">
-          <label for="cropSelect" class="crop-label">🌱 Select Plant / Crop <span class="opt-tag">(Optional — prevents wrong plant guesses)</span></label>
-          <select id="cropSelect" class="crop-select">
-            <option value="">✨ Auto-detect (All 14 plants)</option>
-            <option value="apple">🍎 Apple</option>
-            <option value="blueberry">🫐 Blueberry</option>
-            <option value="cherry">🍒 Cherry</option>
-            <option value="corn">🌽 Corn (Maize)</option>
-            <option value="grape">🍇 Grape</option>
-            <option value="orange">🍊 Orange (Citrus)</option>
-            <option value="peach">🍑 Peach</option>
-            <option value="pepper">🫑 Pepper (Bell)</option>
-            <option value="potato">🥔 Potato</option>
-            <option value="raspberry">🍇 Raspberry</option>
-            <option value="soybean">🌱 Soybean</option>
-            <option value="squash">🎃 Squash</option>
-            <option value="strawberry">🍓 Strawberry</option>
-            <option value="tomato">🍅 Tomato</option>
-          </select>
-        </div>
-
         <button class="diagnose" id="diagnoseBtn" type="button" disabled>🔍 Diagnose</button>
 
         <div class="perks">
@@ -249,7 +212,6 @@ button{font:inherit;cursor:pointer}
           <div class="result-disease" id="resDisease"></div>
           <div class="result-conf" id="resConf"></div>
           <div class="conf-bar"><span id="resBar" style="width:0"></span></div>
-          <div id="resTopMatches"></div>
           <div id="resImage"></div>
           <div class="result-explanation" id="resExplanation"></div>
           <div class="action-row">
@@ -355,8 +317,6 @@ function resetUpload() {
   fileInput.value = '';
   currentFile = null;
   dropInner.innerHTML = dropOriginal;
-  const cropEl = document.getElementById('cropSelect');
-  if (cropEl) cropEl.value = '';
   diagnoseBtn.disabled = true;
   diagnoseBtn.textContent = '🔍 Diagnose';
 }
@@ -390,10 +350,6 @@ diagnoseBtn.addEventListener('click', async () => {
 
   const formData = new FormData();
   formData.append('file', currentFile);
-  const selectedCrop = document.getElementById('cropSelect').value;
-  if (selectedCrop) {
-    formData.append('crop', selectedCrop);
-  }
 
   try {
     /* Step 1: run prediction */
@@ -443,14 +399,6 @@ function showResultView(pred) {
   const bar = document.getElementById('resBar');
   bar.style.width = '0';
   setTimeout(() => { bar.style.width = confPct + '%'; }, 50);
-
-  /* Crop badge */
-  const topMatchesBox = document.getElementById('resTopMatches');
-  if (pred.crop) {
-    topMatchesBox.innerHTML = `<div class="crop-badge">🌱 Filtered to: ${escapeHtml(pred.crop.charAt(0).toUpperCase() + pred.crop.slice(1))}</div>`;
-  } else {
-    topMatchesBox.innerHTML = '';
-  }
 
   /* Leaf image */
   const imgBox = document.getElementById('resImage');
